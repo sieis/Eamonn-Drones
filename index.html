@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Drone sound bed</title>
-<meta name="claude:search" content="A browser drone and ambient sound bed generator. Press play, pick a root note and preset, then shape layered drone voices and add looping textures like wind, hearth crackle, rain, chimes and breathing swells. Warm fireside look with a glowing hearth visualizer and a dark or light mode. Similar to ambient noise machines and drone synths.">
+<meta name="claude:search" content="A browser drone and ambient sound bed generator. Press play, pick a root note and preset, then shape layered drone voices, layered chord pads, and add looping textures like wind, hearth crackle, rain, chimes and breathing swells. Warm fireside look with a glowing hearth visualizer, a colour picker that retints the page, and a dark or light mode. Similar to ambient noise machines and drone synths.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
@@ -18,9 +18,15 @@
   </div>
   <div class="bar-right">
     <button id="play-bar" class="pill" type="button" aria-label="Play"></button>
+    <button id="palette-btn" class="icon-btn" type="button" popovertarget="palette" aria-label="Colour"></button>
     <button id="theme" class="icon-btn" type="button" aria-label="Switch to light mode"></button>
   </div>
 </header>
+<div id="palette" class="palette" popover>
+  <h2>Colour</h2>
+  <div id="swatches" class="swatches" role="group" aria-label="Colour themes"></div>
+  <label class="custom" for="hue-custom">Any colour <input id="hue-custom" type="color" value="#ff9550"></label>
+</div>
 
 <main>
   <section class="band top">
@@ -59,6 +65,20 @@
       <button id="add-voice" class="btn" type="button">Add drone</button>
     </div>
     <div id="voices" class="grid"></div>
+  </section>
+
+  <section class="band">
+    <div class="sec-head">
+      <div>
+        <h2>Pads</h2>
+        <p>Slow chord pads in the key of the root note. Layer several, each with its own sound and progression.</p>
+      </div>
+      <div class="sec-tools">
+        <div id="tempo" class="tempo"></div>
+        <button id="add-pad" class="btn" type="button">Add pad</button>
+      </div>
+    </div>
+    <div id="pads" class="grid"></div>
   </section>
 
   <section class="band loops">

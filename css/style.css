@@ -1,26 +1,33 @@
 /* VOICE   everyday, cozy: an evening by the fire
    IDEA    a wood-cased hearth radio; the fire window is the meter
    PICTURE the hearth window: live glowing waves and rising embers driven by the audio
-   COLOUR  walnut night ground, linen by day; ember orange leads, honey glow supports, dusty rose for loops
+   COLOUR  one hue (--h, default ember) tints everything: dark ground by night, linen by day; glow and a contrasting loop accent derive from it
    TYPE    Nunito 800 display + Nunito Sans text
    LAYOUT  laptop: hearth window left, mix panel right, then drone and loop card grids; phone: stacked */
 
 /* ── tokens: change the whole look here ─────────────── */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4e6d4, #1a120f);
-  --panel: light-dark(#fffaf2, #251a15);
-  --panel-2: light-dark(#ecdac4, #31241d);
-  --line: light-dark(#e0c9ad, #3e2e25);
-  --ink: light-dark(#2b1b12, #f6e9d9);
-  --muted: light-dark(#6d5443, #bba692);
-  --ember: light-dark(#cf5a22, #ff9550);
-  --glow: light-dark(#eea55a, #ffc979);
-  --rose: light-dark(#b0506f, #d98aa4);
-  --track: light-dark(#e3cfb7, #43332a);
-  --on-ember: light-dark(#fff8ef, #24140b);
-  --frame: light-dark(#6e4329, #3a271d);
-  --hearth: #140c09;
+  /* --h is the one hue that tints everything; the colour picker sets it */
+  --h: 52;
+  --h2: calc(var(--h) + 28);   /* glow: a warmer neighbour */
+  --h3: calc(var(--h) - 47);   /* loops: the contrasting accent */
+  --bg: light-dark(oklch(0.93 0.032 var(--h)), oklch(0.185 0.018 var(--h)));
+  --panel: light-dark(oklch(0.985 0.012 var(--h)), oklch(0.225 0.02 var(--h)));
+  --panel-2: light-dark(oklch(0.9 0.035 var(--h)), oklch(0.265 0.024 var(--h)));
+  --line: light-dark(oklch(0.85 0.045 var(--h)), oklch(0.31 0.026 var(--h)));
+  --ink: light-dark(oklch(0.22 0.03 var(--h)), oklch(0.94 0.025 var(--h)));
+  --muted: light-dark(oklch(0.46 0.04 var(--h)), oklch(0.76 0.035 var(--h)));
+  --ember: light-dark(oklch(0.6 0.16 var(--h)), oklch(0.77 0.15 var(--h)));
+  --glow: light-dark(oklch(0.77 0.12 var(--h2)), oklch(0.87 0.11 var(--h2)));
+  --rose: light-dark(oklch(0.55 0.14 var(--h3)), oklch(0.73 0.11 var(--h3)));
+  --pad-ink: light-dark(oklch(0.5 0.13 var(--h2)), oklch(0.87 0.11 var(--h2)));
+  --track: light-dark(oklch(0.86 0.04 var(--h)), oklch(0.335 0.028 var(--h)));
+  --on-ember: light-dark(oklch(0.99 0.01 var(--h)), oklch(0.21 0.04 var(--h)));
+  --frame: light-dark(oklch(0.43 0.07 var(--h)), oklch(0.31 0.035 var(--h)));
+  --hearth: oklch(0.15 0.02 var(--h));
+  --hearth-glow: oklch(0.29 0.08 var(--h));
+  --flame: oklch(0.82 0.13 var(--h2));
   --radius: 20px;
   --display: 'Nunito', ui-rounded, system-ui, sans-serif;
   --text: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -41,10 +48,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 svg { display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.band { padding-block: clamp(24px, 3.5vw, 48px); padding-inline: max(5vw, 16px); max-width: 1340px; margin-inline: auto; }
+.band { padding-block: clamp(24px, 3.5vw, 48px); padding-inline: max(3.5vw, 16px); max-width: 1760px; margin-inline: auto; }
 
 /* ── top bar ───────────────────────────────────────── */
-.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px max(5vw, 16px); background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px max(3.5vw, 16px); background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 18px; }
 .brand svg { width: 24px; height: 24px; }
 .bar-right { display: flex; gap: 8px; }
@@ -53,22 +60,33 @@ svg { display: block; }
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); }
 .icon-btn svg { width: 20px; height: 20px; }
 
+/* ── colour picker ─────────────────────────────── */
+.palette { position: fixed; inset: 64px max(3.5vw, 16px) auto auto; margin: 0; width: min(300px, calc(100vw - 32px)); padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); box-shadow: 0 18px 50px #0006; }
+.palette h2 { font-size: 18px; margin-bottom: 12px; }
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.swatch { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; border: 2px solid transparent; background: var(--panel-2); font-size: 13px; font-weight: 700; }
+.swatch i { width: 30px; height: 30px; border-radius: 50%; background: oklch(0.7 0.15 var(--sw)); box-shadow: inset 0 -6px 0 oklch(0.45 0.08 var(--sw)); }
+.swatch[aria-pressed=true] { border-color: var(--ember); }
+.custom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 14px; font-weight: 700; }
+.custom input { width: 52px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); cursor: pointer; }
+
 /* ── hearth + mix ──────────────────────────────────── */
 .top { display: grid; gap: 22px; }
 .intro { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 32px; }
 .intro p { max-width: 52ch; color: var(--muted); font-size: 17px; }
 .stage { display: grid; gap: 20px; }
 @media (min-width: 900px) { .stage { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); } }
+@media (min-width: 1500px) { .stage { grid-template-columns: minmax(0, 2fr) minmax(400px, 1fr); } .window { min-height: 460px; } }
 
-.window { position: relative; min-height: 380px; border-radius: 28px; background: radial-gradient(120% 90% at 50% 110%, #3a1a0c, var(--hearth) 70%); border: 10px solid var(--frame); box-shadow: inset 0 0 0 1px #0006, inset 0 -30px 60px #0008; overflow: hidden; }
+.window { position: relative; min-height: 380px; border-radius: 28px; background: radial-gradient(120% 90% at 50% 110%, var(--hearth-glow), var(--hearth) 70%); border: 10px solid var(--frame); box-shadow: inset 0 0 0 1px #0006, inset 0 -30px 60px #0008; overflow: hidden; }
 .window canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.overlay { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 18px; padding: 22px; color: #fbeee0; }
-.big { width: 84px; height: 84px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 0; background: #ffb066; color: #2a1408; box-shadow: 0 0 0 8px #ffb06626, 0 10px 30px #0008; transition: transform .15s; }
+.overlay { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 18px; padding: 22px; color: oklch(0.95 0.025 var(--h)); }
+.big { width: 84px; height: 84px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 0; background: var(--flame); color: oklch(0.22 0.05 var(--h)); box-shadow: 0 0 0 8px color-mix(in oklch, var(--flame) 15%, transparent), 0 10px 30px #0008; transition: transform .15s; }
 .big:hover { transform: scale(1.04); }
 .big:active { transform: scale(.97); }
 .big svg { width: 36px; height: 36px; }
 .playing .big { animation: breathe 5s ease-in-out infinite; }
-@keyframes breathe { 50% { box-shadow: 0 0 0 16px #ffb06622, 0 0 50px #ff954f88; } }
+@keyframes breathe { 50% { box-shadow: 0 0 0 16px color-mix(in oklch, var(--flame) 13%, transparent), 0 0 50px color-mix(in oklch, var(--flame) 55%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .playing .big { animation: none; } }
 .readout { display: grid; line-height: 1.1; }
 .readout span { font-size: 14px; opacity: .8; }
@@ -115,6 +133,18 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 .seg input:checked + label { background: var(--ember); color: var(--on-ember); }
 .seg input:focus-visible + label { outline: 3px solid var(--glow); }
 
+/* ── pads ────────────────────────────────────────── */
+.sec-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
+.tempo { width: min(100%, 280px); }
+.pad h3 { color: var(--pad-ink); }
+.chord { padding: 4px 12px; border-radius: 14px; background: var(--panel-2); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.chord:empty { display: none; }
+.select { position: relative; }
+.select select { -webkit-appearance: none; appearance: none; width: 100%; min-height: 42px; padding: 8px 36px 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: 600 16px/1.2 var(--text); cursor: pointer; }
+.select::after { content: ''; position: absolute; right: 15px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.select select:disabled { opacity: .45; cursor: not-allowed; }
+.select select:focus-visible { outline: 3px solid var(--glow); outline-offset: 1px; }
+
 /* ── sections + cards ──────────────────────────────── */
 .sec-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; }
 .sec-head p { color: var(--muted); margin-top: 6px; max-width: 60ch; }
@@ -123,7 +153,7 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
 .adders { margin-bottom: 18px; }
 
-.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); align-items: start; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
 .card { display: grid; gap: 14px; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); transition: opacity .3s; }
 .card header { display: flex; align-items: center; gap: 10px; }
 .card h3 { flex: 1; }
