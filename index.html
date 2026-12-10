@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone sound bed</title>
+<meta name="claude:search" content="A browser drone and ambient sound bed generator. Press play, pick a root note and preset, then shape layered drone voices and add looping textures like wind, hearth crackle, rain, chimes and breathing swells. Warm fireside look with a glowing hearth visualizer and a dark or light mode. Similar to ambient noise machines and drone synths.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.2 4.8 5.2 4.8 10a4.8 4.8 0 0 1-9.6 0c0-2.3 1.2-3.6 2.3-4.8.3 1.6 1 2.6 2 3.1-.4-3 0-5.6.5-8.3z" fill="var(--ember)"/></svg>
+    <b>Sound bed</b>
+  </div>
+  <div class="bar-right">
+    <button id="play-bar" class="pill" type="button" aria-label="Play"></button>
+    <button id="theme" class="icon-btn" type="button" aria-label="Switch to light mode"></button>
+  </div>
+</header>
+
+<main>
+  <section class="band top">
+    <div class="intro">
+      <h1>Drone sound bed</h1>
+      <p>Warm drones and slow loops to sit underneath work, reading or rest. Press play, then shape it while it runs.</p>
+    </div>
+    <div class="stage">
+      <div class="window">
+        <canvas id="hearth" aria-label="Glowing waves that move with the sound"></canvas>
+        <div class="overlay">
+          <button id="play" class="big" type="button" aria-label="Play"></button>
+          <div class="readout"><span id="status">Resting</span><strong id="root-name">A2</strong></div>
+        </div>
+      </div>
+      <aside class="panel">
+        <h2>Mix</h2>
+        <div id="presets" class="chips" aria-label="Presets"></div>
+        <p id="preset-note" class="note"></p>
+        <div class="ctl">
+          <div class="ctl-head"><span>Root note</span></div>
+          <div id="notes" class="notes" role="radiogroup" aria-label="Root note"></div>
+        </div>
+        <div id="octave"></div>
+        <div id="master" class="ctls"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="sec-head">
+      <div>
+        <h2>Drones</h2>
+        <p>Each drone is a pair of slightly detuned oscillators, tuned from the root note.</p>
+      </div>
+      <button id="add-voice" class="btn" type="button">Add drone</button>
+    </div>
+    <div id="voices" class="grid"></div>
+  </section>
+
+  <section class="band loops">
+    <div class="sec-head">
+      <div>
+        <h2>Loops</h2>
+        <p>Textures that repeat and wander on top of the drones. Stack as many as you like.</p>
+      </div>
+    </div>
+    <div id="add-layer" class="chips adders"></div>
+    <div id="layers" class="grid"></div>
+  </section>
+</main>
+
+<footer class="band foot">
+  <p>Space bar plays and stops. Your mix saves in this browser.</p>
+  <div class="copy-row">
+    <button id="copy" class="btn ghost" type="button">Copy settings</button>
+    <span id="copy-note" class="note" aria-live="polite"></span>
+  </div>
+</footer>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
