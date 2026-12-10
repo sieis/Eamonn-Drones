@@ -118,7 +118,8 @@ export const PRESETS = {
       { type: 'crackle', volume: 0.3, density: 4, tone: 1600 },
       { type: 'wind', volume: 0.3, color: 'brown', tone: 700, swell: 0.04, pan: 0 },
     ],
-    melody: { tempo: 60, pad: { on: true, sound: 'Warm', progression: 'Sad and warm (i iv)', volume: 0.35, bars: 4 }, lead: { on: true, sound: 'Keys', scale: 'Minor pentatonic', density: 0.2, volume: 0.3 } },
+    tempo: 60,
+    pads: [{ sound: 'Warm', progression: 'Sad and warm (i iv)', volume: 0.35, bars: 4 }],
   },
   'Deep night': {
     rootNote: 2, octave: 2,
@@ -132,7 +133,11 @@ export const PRESETS = {
       { type: 'swell', volume: 0.35, rate: 0.05, octave: -1, beat: 0.3 },
       { type: 'wind', volume: 0.2, color: 'pink', tone: 500, swell: 0.025, pan: 0.2 },
     ],
-    melody: { tempo: 48, pad: { on: true, sound: 'Choir', progression: 'Night drive (i VI III VII)', volume: 0.35, bars: 4, brightness: 0.7, softness: 1.6 }, lead: { on: false } },
+    tempo: 48,
+    pads: [
+      { sound: 'Choir', progression: 'Night drive (i VI III VII)', volume: 0.35, bars: 4, brightness: 0.7, softness: 1.6 },
+      { sound: 'Warm', progression: 'Hold', chord: 'Open fifth', volume: 0.25, octave: -1, brightness: 0.5, width: 0.3 },
+    ],
   },
   'Morning fog': {
     rootNote: 5, octave: 3,
@@ -147,7 +152,11 @@ export const PRESETS = {
       { type: 'chimes', volume: 0.22, density: 6, octave: 2, decay: 7, wave: 'sine' },
       { type: 'wind', volume: 0.2, color: 'pink', tone: 2500, swell: 0.06, pan: -0.2 },
     ],
-    melody: { tempo: 72, pad: { on: true, sound: 'Glass', progression: 'Dreamy (Imaj7 IVmaj7)', volume: 0.35, bars: 2 }, lead: { on: true, sound: 'Flute', scale: 'Lydian', density: 0.25, echo: 0.5 } },
+    tempo: 72,
+    pads: [
+      { sound: 'Glass', progression: 'Dreamy (Imaj7 IVmaj7)', volume: 0.35, bars: 2 },
+      { sound: 'Strings', progression: 'Hold', chord: 'Add 9', volume: 0.2, octave: 1, bars: 8, softness: 2 },
+    ],
   },
   'Rain room': {
     rootNote: 7, octave: 2,
@@ -161,7 +170,8 @@ export const PRESETS = {
       { type: 'wind', volume: 0.25, color: 'pink', tone: 1600, swell: 0.03, pan: 0 },
       { type: 'crackle', volume: 0.12, density: 1.5, tone: 1200 },
     ],
-    melody: { tempo: 56, pad: { on: true, sound: 'Strings', progression: 'Home and away (I V vi IV)', volume: 0.3, bars: 4, brightness: 0.6 }, lead: { on: true, sound: 'Bell', scale: 'Chord tones', density: 0.15, wander: 3 } },
+    tempo: 56,
+    pads: [{ sound: 'Strings', progression: 'Home and away (I V vi IV)', volume: 0.3, bars: 4, brightness: 0.6 }],
   },
 };
 
@@ -181,8 +191,8 @@ export const AUDIO = {
 };
 
 // ─────────────────────────────────────────────────────────────
-// Melody section: a chord pad and a generative melody line,
-// both locked to one tempo and the root note above.
+// Pads: any number of chord pads, all locked to one tempo and the
+// root note above. Each pad has its own sound, progression and timing.
 // ─────────────────────────────────────────────────────────────
 
 // Chord shapes in semitones above the chord root.
@@ -215,23 +225,6 @@ export const PAD_SOUNDS = {
   Strings: { layers: [['sawtooth', -18, 0, 0.4], ['sawtooth', 0, 0, 0.35], ['sawtooth', 18, 0, 0.4]], cutoff: 2200, q: 0.8, attack: 1.6, release: 2.5, vibrato: 5.5 },
 };
 
-// Scales for the melody line, in semitones. 'Chord tones' follows the pad.
-export const SCALES = {
-  'Major pentatonic': [0, 2, 4, 7, 9],
-  'Minor pentatonic': [0, 3, 5, 7, 10],
-  Dorian: [0, 2, 3, 5, 7, 9, 10],
-  Lydian: [0, 2, 4, 6, 7, 9, 11],
-  'Chord tones': null,
-};
-
-// Melody timbres. partials: [ratio, level, wave]. sustain = held notes (flute-like) vs decaying (bell-like).
-export const LEAD_SOUNDS = {
-  Bell: { partials: [[1, 1, 'sine'], [2.76, 0.22, 'sine'], [5.4, 0.07, 'sine']], attack: 0.005, decay: 3.5 },
-  Keys: { partials: [[1, 1, 'sine'], [2, 0.35, 'sine'], [3, 0.12, 'triangle']], attack: 0.01, decay: 1.8 },
-  Flute: { partials: [[1, 1, 'triangle'], [2, 0.08, 'sine']], attack: 0.09, decay: 0.5, sustain: true, vibrato: 5 },
-  Pluck: { partials: [[1, 1, 'triangle'], [3, 0.15, 'sine'], [5, 0.05, 'sine']], attack: 0.003, decay: 0.7 },
-};
-
 const names = o => Object.keys(o);
 
 export const TEMPO_PARAM = { key: 'tempo', label: 'Tempo', min: 30, max: 120, step: 1, fmt: v => Math.round(v) + ' bpm' };
@@ -248,19 +241,11 @@ export const PAD_PARAMS = [
   { more: true, key: 'width', label: 'Width', min: 0, max: 1, step: 0.01, fmt: pct },
 ];
 
-export const LEAD_PARAMS = [
-  { key: 'sound', label: 'Sound', type: 'choice', options: names(LEAD_SOUNDS) },
-  { key: 'scale', label: 'Scale', type: 'select', options: names(SCALES) },
-  { key: 'volume', label: 'Volume', min: 0, max: 1, step: 0.01, fmt: pct },
-  { key: 'density', label: 'Busyness', min: 0.02, max: 1, step: 0.01, fmt: pct },
-  { key: 'wander', label: 'Leap size', min: 1, max: 5, step: 1, fmt: v => ['Steps', 'Small leaps', 'Leaps', 'Big leaps', 'Wide'][v - 1] },
-  { more: true, key: 'octave', label: 'Register', min: 0, max: 2, step: 1, fmt: v => ['Low', 'Middle', 'High'][v] },
-  { more: true, key: 'echo', label: 'Echo', min: 0, max: 0.85, step: 0.01, fmt: pct },
-  { more: true, key: 'rest', label: 'Phrase rests', min: 0, max: 1, step: 0.01, fmt: pct },
-];
+export const PAD_DEFAULT = { on: true, sound: 'Warm', progression: 'Hold', chord: 'Sus2', volume: 0.45, bars: 4, brightness: 1, softness: 1, octave: 0, width: 0.6 };
+export const TEMPO_DEFAULT = 66;
 
-export const MELODY_DEFAULT = {
-  tempo: 66,
-  pad: { on: true, sound: 'Warm', progression: 'Hold', chord: 'Sus2', volume: 0.45, bars: 4, brightness: 1, softness: 1, octave: 0, width: 0.6 },
-  lead: { on: false, sound: 'Bell', scale: 'Major pentatonic', volume: 0.4, density: 0.3, wander: 2, octave: 1, echo: 0.4, rest: 0.4 },
-};
+// Colour themes: one hue (OKLCH degrees) tints the whole page.
+// The colour picker also accepts any custom colour and takes its hue.
+export const HUES = { Ember: 52, Honey: 82, Moss: 135, Sea: 215, Dusk: 285, Rose: 5 };
+export const DEFAULT_HUE = 52;
+export const HUE_KEY = 'dronebed.hue';

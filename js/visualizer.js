@@ -75,7 +75,7 @@ export function createVisualizer(canvas, engine) {
 
   function loop(now) { draw(now); raf = requestAnimationFrame(loop); }
   const ro = new ResizeObserver(resize); ro.observe(canvas);
-  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
   resize();
   raf = requestAnimationFrame(loop);

@@ -3,7 +3,7 @@
 import {
   NOTE_NAMES, OCTAVES, MASTER_PARAMS, VOICE_PARAMS, VOICE_DEFAULT, LAYER_TYPES,
   PRESETS, DEFAULT_PRESET, STORAGE_KEY, THEME_KEY,
-  MELODY_DEFAULT, PAD_PARAMS, LEAD_PARAMS, TEMPO_PARAM, PROGRESSIONS,
+  PAD_DEFAULT, PAD_PARAMS, TEMPO_PARAM, TEMPO_DEFAULT, PROGRESSIONS, PAD_SOUNDS, HUE_KEY, HUES, DEFAULT_HUE,
 } from './config.js';
 import { Engine } from './audio/engine.js';
 import { createVisualizer } from './visualizer.js';
@@ -13,7 +13,7 @@ const $ = s => document.querySelector(s);
 const engine = new Engine();
 let n = 0;
 const uid = p => `${p}${Date.now().toString(36)}${(n++).toString(36)}`;
-const MAX_VOICES = 8, MAX_LAYERS = 8;
+const MAX_VOICES = 8, MAX_LAYERS = 8, MAX_PADS = 6;
 
 // ── state ──────────────────────────────────────────────
 function fromPreset(name) {
@@ -22,18 +22,21 @@ function fromPreset(name) {
     preset: name, rootNote: p.rootNote, octave: p.octave, master: p.master,
     voices: p.voices.map(v => ({ ...VOICE_DEFAULT, ...v, id: uid('v') })),
     layers: p.layers.map(l => ({ ...LAYER_TYPES[l.type].defaults, ...l, id: uid('l') })),
-    melody: withMelodyDefaults(p.melody),
+    tempo: p.tempo ?? TEMPO_DEFAULT,
+    pads: (p.pads ?? []).map(newPad),
   };
 }
-// Fill any melody settings a preset or an older save leaves out.
-function withMelodyDefaults(m = {}) {
-  const d = structuredClone(MELODY_DEFAULT);
-  return { tempo: m.tempo ?? d.tempo, pad: { ...d.pad, ...m.pad }, lead: { ...d.lead, ...m.lead } };
+const newPad = (cfg = {}) => ({ ...PAD_DEFAULT, ...cfg, id: cfg.id ?? uid('p') });
+// Older saves had one pad under `melody`; carry it over.
+function migrate(s) {
+  if (!s.pads) { s.tempo = s.melody?.tempo ?? TEMPO_DEFAULT; s.pads = s.melody?.pad ? [newPad(s.melody.pad)] : []; delete s.melody; }
+  s.pads = s.pads.map(newPad);
+  return s;
 }
 function restore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (s?.voices && s.layers && s.master) { s.layers = s.layers.filter(l => LAYER_TYPES[l.type]); s.melody = withMelodyDefaults(s.melody); return s; }
+    if (s?.voices && s.layers && s.master) { s.layers = s.layers.filter(l => LAYER_TYPES[l.type]); return migrate(s); }
   } catch {}
   return fromPreset(DEFAULT_PRESET);
 }
@@ -123,38 +126,47 @@ $('#add-voice').addEventListener('click', () => {
   state.voices.push(v); engine.addVoice(v); renderVoices(); edited();
 });
 
-// ── melody: pad + melody line ─────────────────────────
-function melodyCard(section, title, params) {
-  const m = state.melody[section], idBase = `melody-${section}`;
-  const set = k => val => { m[k] = val; engine.setMelody(section, k, val); edited(); if (k === 'progression') syncChordPicker(); };
-  const main = params.filter(p => !p.more).map(p => control(p, m[p.key], idBase, set(p.key)));
-  const more = params.filter(p => p.more).map(p => control(p, m[p.key], idBase, set(p.key)));
-  const card = h('article', { class: 'card melodic' + (m.on ? '' : ' muted') },
+// ── pads ──────────────────────────────────────────────
+const usesChord = p => PROGRESSIONS[p.progression].some(([, c]) => c === '*');
+function padCard(pad, i) {
+  const idBase = `pad-${pad.id}`;
+  const set = k => val => {
+    pad[k] = val; engine.setPad(pad.id, k, val); edited();
+    if (k === 'progression') card.querySelector(`#${idBase}-chord`).disabled = !usesChord(pad);
+  };
+  const main = PAD_PARAMS.filter(p => !p.more).map(p => control(p, pad[p.key], idBase, set(p.key)));
+  const more = PAD_PARAMS.filter(p => p.more).map(p => control(p, pad[p.key], idBase, set(p.key)));
+  const card = h('article', { class: 'card pad' + (pad.on ? '' : ' muted') },
     h('header', {},
-      h('h3', {}, title),
-      section === 'pad' ? h('span', { class: 'chord', id: 'chord-name', 'aria-live': 'polite' }) : null,
+      h('h3', {}, `Pad ${i + 1}`),
+      h('span', { class: 'chord', id: `${idBase}-name`, 'aria-live': 'polite' }, engine.playing ? chordNames[pad.id] ?? '' : ''),
       h('label', { class: 'switch', title: 'On or off' },
-        h('input', { type: 'checkbox', id: `${idBase}-on`, checked: m.on, onchange: e => { set('on')(e.target.checked); card.classList.toggle('muted', !e.target.checked); } }),
-        h('span', { class: 'sr' }, `${title} on`)),
+        h('input', { type: 'checkbox', id: `${idBase}-on`, checked: pad.on, onchange: e => { set('on')(e.target.checked); card.classList.toggle('muted', !e.target.checked); } }),
+        h('span', { class: 'sr' }, `Pad ${i + 1} on`)),
+      h('button', { type: 'button', class: 'x', 'aria-label': `Remove pad ${i + 1}`, onclick: () => { state.pads = state.pads.filter(x => x !== pad); engine.removePad(pad.id); renderPads(); edited(); } }),
     ),
     h('div', { class: 'ctls' }, main),
-    h('details', {}, h('summary', {}, 'More'), h('div', { class: 'ctls' }, more)),
+    h('details', {}, h('summary', {}, 'Softness, register and width'), h('div', { class: 'ctls' }, more)),
   );
+  card.querySelector('.x').innerHTML = icon.close;
+  card.querySelector(`#${idBase}-chord`).disabled = !usesChord(pad);
   return card;
 }
-function renderMelody() {
-  $('#tempo').replaceChildren(control(TEMPO_PARAM, state.melody.tempo, 'melody', v => { state.melody.tempo = v; engine.setMelody(null, 'tempo', v); edited(); }));
-  $('#melody').replaceChildren(melodyCard('pad', 'Pad', PAD_PARAMS), melodyCard('lead', 'Melody line', LEAD_PARAMS));
-  $('#chord-name').textContent = engine.playing ? lastChord : '';
-  syncChordPicker();
+function renderPads() {
+  $('#tempo').replaceChildren(control(TEMPO_PARAM, state.tempo, 'pads', v => { state.tempo = v; engine.setTempo(v); edited(); }));
+  const list = $('#pads');
+  list.replaceChildren(...state.pads.map(padCard));
+  if (!state.pads.length) list.append(h('p', { class: 'empty' }, 'No pads yet. Add one for slow chords over the drones.'));
+  $('#add-pad').disabled = state.pads.length >= MAX_PADS;
 }
-// The Chord picker only matters for progressions that use it ('*').
-function syncChordPicker() {
-  const sel = $('#melody-pad-chord');
-  if (sel) sel.disabled = !PROGRESSIONS[state.melody.pad.progression].some(([, c]) => c === '*');
-}
-let lastChord = '';
-engine.onChord = name => { lastChord = name; const el = $('#chord-name'); if (el) el.textContent = name; };
+// New pads cycle through the sounds and sit in different registers so they layer well.
+$('#add-pad').addEventListener('click', () => {
+  const k = state.pads.length, sounds = Object.keys(PAD_SOUNDS);
+  const pad = newPad({ sound: sounds[k % sounds.length], octave: [0, 1, -1][k % 3], volume: 0.35, bars: [4, 8, 2][k % 3] });
+  state.pads.push(pad); engine.addPad(pad); renderPads(); edited();
+});
+const chordNames = {};
+engine.onChord = (id, name) => { chordNames[id] = name; const el = document.getElementById(`pad-${id}-name`); if (el) el.textContent = name; };
 
 // ── loops ─────────────────────────────────────────────
 function layerCard(l) {
@@ -200,6 +212,33 @@ $('#theme').addEventListener('click', () => {
   try { localStorage.setItem(THEME_KEY, theme); } catch {}
 });
 
+// ── colour: one hue retints the whole page ─────────
+// sRGB hex → OKLCH hue in degrees, so any picked colour maps onto the theme.
+function hexToHue(hex) {
+  const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16)));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s2 = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s2;
+  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s2;
+  return Math.round(((Math.atan2(B, A) * 180) / Math.PI + 360) % 360);
+}
+function applyHue(hue) {
+  document.documentElement.style.setProperty('--h', hue);
+  document.querySelectorAll('.swatch').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.hue === hue)));
+  try { localStorage.setItem(HUE_KEY, hue); } catch {}
+}
+$('#palette-btn').innerHTML = icon.palette;
+$('#swatches').append(...Object.entries(HUES).map(([name, hue]) => {
+  const b = h('button', { type: 'button', class: 'swatch', 'data-hue': hue, style: `--sw:${hue}`, onclick: () => applyHue(hue) }, h('i'), name);
+  return b;
+}));
+$('#hue-custom').addEventListener('input', e => applyHue(hexToHue(e.target.value)));
+let hue = DEFAULT_HUE;
+try { hue = +(localStorage.getItem(HUE_KEY) ?? DEFAULT_HUE); } catch {}
+applyHue(Number.isFinite(hue) ? hue : DEFAULT_HUE);
+
 // ── copy settings ────────────────────────────────────
 $('#copy').addEventListener('click', async () => {
   const { preset, ...rest } = state;
@@ -207,6 +246,6 @@ $('#copy').addEventListener('click', async () => {
   catch { $('#copy-note').textContent = 'Copy was blocked by the browser.'; }
 });
 
-function renderAll() { renderRoot(); renderPresets(); renderMaster(); renderVoices(); renderMelody(); renderLayers(); renderTransport(); }
+function renderAll() { renderRoot(); renderPresets(); renderMaster(); renderVoices(); renderPads(); renderLayers(); renderTransport(); }
 renderAll();
 createVisualizer($('#hearth'), engine);
