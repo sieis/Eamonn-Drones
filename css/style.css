@@ -115,6 +115,18 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--
 .seg input:checked + label { background: var(--ember); color: var(--on-ember); }
 .seg input:focus-visible + label { outline: 3px solid var(--glow); }
 
+/* ── melody ──────────────────────────────────────── */
+.tempo { width: min(100%, 300px); }
+.grid.melody-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.melodic h3 { color: light-dark(#a8541f, #ffc979); }
+.chord { padding: 4px 12px; border-radius: 14px; background: var(--panel-2); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.chord:empty { display: none; }
+.select { position: relative; }
+.select select { -webkit-appearance: none; appearance: none; width: 100%; min-height: 42px; padding: 8px 36px 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); font: 600 16px/1.2 var(--text); cursor: pointer; }
+.select::after { content: ''; position: absolute; right: 15px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.select select:disabled { opacity: .45; cursor: not-allowed; }
+.select select:focus-visible { outline: 3px solid var(--glow); outline-offset: 1px; }
+
 /* ── sections + cards ──────────────────────────────── */
 .sec-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; margin-bottom: 18px; }
 .sec-head p { color: var(--muted); margin-top: 6px; max-width: 60ch; }

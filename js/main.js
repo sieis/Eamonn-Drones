@@ -3,6 +3,7 @@
 import {
   NOTE_NAMES, OCTAVES, MASTER_PARAMS, VOICE_PARAMS, VOICE_DEFAULT, LAYER_TYPES,
   PRESETS, DEFAULT_PRESET, STORAGE_KEY, THEME_KEY,
+  MELODY_DEFAULT, PAD_PARAMS, LEAD_PARAMS, TEMPO_PARAM, PROGRESSIONS,
 } from './config.js';
 import { Engine } from './audio/engine.js';
 import { createVisualizer } from './visualizer.js';
@@ -21,12 +22,18 @@ function fromPreset(name) {
     preset: name, rootNote: p.rootNote, octave: p.octave, master: p.master,
     voices: p.voices.map(v => ({ ...VOICE_DEFAULT, ...v, id: uid('v') })),
     layers: p.layers.map(l => ({ ...LAYER_TYPES[l.type].defaults, ...l, id: uid('l') })),
+    melody: withMelodyDefaults(p.melody),
   };
+}
+// Fill any melody settings a preset or an older save leaves out.
+function withMelodyDefaults(m = {}) {
+  const d = structuredClone(MELODY_DEFAULT);
+  return { tempo: m.tempo ?? d.tempo, pad: { ...d.pad, ...m.pad }, lead: { ...d.lead, ...m.lead } };
 }
 function restore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (s?.voices && s.layers && s.master) { s.layers = s.layers.filter(l => LAYER_TYPES[l.type]); return s; }
+    if (s?.voices && s.layers && s.master) { s.layers = s.layers.filter(l => LAYER_TYPES[l.type]); s.melody = withMelodyDefaults(s.melody); return s; }
   } catch {}
   return fromPreset(DEFAULT_PRESET);
 }
@@ -116,6 +123,39 @@ $('#add-voice').addEventListener('click', () => {
   state.voices.push(v); engine.addVoice(v); renderVoices(); edited();
 });
 
+// ── melody: pad + melody line ─────────────────────────
+function melodyCard(section, title, params) {
+  const m = state.melody[section], idBase = `melody-${section}`;
+  const set = k => val => { m[k] = val; engine.setMelody(section, k, val); edited(); if (k === 'progression') syncChordPicker(); };
+  const main = params.filter(p => !p.more).map(p => control(p, m[p.key], idBase, set(p.key)));
+  const more = params.filter(p => p.more).map(p => control(p, m[p.key], idBase, set(p.key)));
+  const card = h('article', { class: 'card melodic' + (m.on ? '' : ' muted') },
+    h('header', {},
+      h('h3', {}, title),
+      section === 'pad' ? h('span', { class: 'chord', id: 'chord-name', 'aria-live': 'polite' }) : null,
+      h('label', { class: 'switch', title: 'On or off' },
+        h('input', { type: 'checkbox', id: `${idBase}-on`, checked: m.on, onchange: e => { set('on')(e.target.checked); card.classList.toggle('muted', !e.target.checked); } }),
+        h('span', { class: 'sr' }, `${title} on`)),
+    ),
+    h('div', { class: 'ctls' }, main),
+    h('details', {}, h('summary', {}, 'More'), h('div', { class: 'ctls' }, more)),
+  );
+  return card;
+}
+function renderMelody() {
+  $('#tempo').replaceChildren(control(TEMPO_PARAM, state.melody.tempo, 'melody', v => { state.melody.tempo = v; engine.setMelody(null, 'tempo', v); edited(); }));
+  $('#melody').replaceChildren(melodyCard('pad', 'Pad', PAD_PARAMS), melodyCard('lead', 'Melody line', LEAD_PARAMS));
+  $('#chord-name').textContent = engine.playing ? lastChord : '';
+  syncChordPicker();
+}
+// The Chord picker only matters for progressions that use it ('*').
+function syncChordPicker() {
+  const sel = $('#melody-pad-chord');
+  if (sel) sel.disabled = !PROGRESSIONS[state.melody.pad.progression].some(([, c]) => c === '*');
+}
+let lastChord = '';
+engine.onChord = name => { lastChord = name; const el = $('#chord-name'); if (el) el.textContent = name; };
+
 // ── loops ─────────────────────────────────────────────
 function layerCard(l) {
   const def = LAYER_TYPES[l.type], idBase = `layer-${l.id}`;
@@ -167,6 +207,6 @@ $('#copy').addEventListener('click', async () => {
   catch { $('#copy-note').textContent = 'Copy was blocked by the browser.'; }
 });
 
-function renderAll() { renderRoot(); renderPresets(); renderMaster(); renderVoices(); renderLayers(); renderTransport(); }
+function renderAll() { renderRoot(); renderPresets(); renderMaster(); renderVoices(); renderMelody(); renderLayers(); renderTransport(); }
 renderAll();
 createVisualizer($('#hearth'), engine);

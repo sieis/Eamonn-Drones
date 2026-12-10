@@ -1,5 +1,5 @@
 // Control builders. Every control is generated from a param schema in
-// config.js: { key, label, min, max, step, log?, fmt?, type?: 'choice', options, names }.
+// config.js: { key, label, min, max, step, log?, fmt?, type?: 'choice' | 'select', options, names }.
 
 export function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -55,8 +55,18 @@ export function choice(p, value, idBase, onChange) {
   return h('div', { class: 'ctl' }, h('div', { class: 'ctl-head' }, h('span', {}, p.label)), group);
 }
 
+// Dropdown for longer lists of choices.
+export function select(p, value, idBase, onChange) {
+  const id = `${idBase}-${p.key}`;
+  const sel = h('select', { id, name: p.key, onchange: e => onChange(e.target.value) },
+    p.options.map((opt, i) => h('option', { value: opt, selected: opt === value }, p.names?.[i] ?? opt)));
+  return h('div', { class: 'ctl' }, h('div', { class: 'ctl-head' }, h('label', { for: id }, p.label)), h('div', { class: 'select' }, sel));
+}
+
 export function control(p, value, idBase, onChange) {
-  return p.type === 'choice' ? choice(p, value, idBase, onChange) : slider(p, value, idBase, onChange);
+  if (p.type === 'choice') return choice(p, value, idBase, onChange);
+  if (p.type === 'select') return select(p, value, idBase, onChange);
+  return slider(p, value, idBase, onChange);
 }
 
 export const icon = {
